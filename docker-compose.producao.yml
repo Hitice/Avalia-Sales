@@ -152,6 +152,8 @@ services:
         VITE_TURNSTILE_CHAVE_SITE: ${TURNSTILE_CHAVE_SITE:-}
     environment:
       DOMINIO: ${DOMINIO:?defina DOMINIO, como sales.avaliaone.com.br}
+      # Loja One Design (Hitice/loja-grupo-avalia), contêiner one-design-site nesta rede.
+      DOMINIO_ONE: ${DOMINIO_ONE:-one.avaliaone.com.br}
     ports:
       - "80:80"
       - "443:443"

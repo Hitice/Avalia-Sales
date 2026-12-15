@@ -93,6 +93,27 @@ Arquitetura e decisões no [SDD](SDD.md); cada decisão estrutural em
 8. Webhooks - no Pagar.me, `https://DOMINIO/webhooks/pagarme/<PAGARME_SEGREDO_DO_WEBHOOK>`;
    na D4Sign, o endereço vai sozinho em cada envio.
 
+## Loja One Design no mesmo Nginx
+
+A loja do Grupo Avalia (repositório `Hitice/loja-grupo-avalia`, manual no
+`DEPLOY.md` de lá) roda no contêiner `one-design-site`, na rede deste compose.
+Este Nginx recebe `DOMINIO_ONE` (padrão `one.avaliaone.com.br`,
+`infra/nginx/one-design.conf.template`) e repassa para ele. Com a loja fora do
+ar, o Nginx sobe igual e o domínio dela responde 503; o Avalia Sales não muda.
+
+1. DNS: registro A `one` para o IP da VPS.
+2. Subir a loja (passos do `DEPLOY.md` dela) e o Nginx com a versão nova.
+3. Certificado (uma vez; depois o `certbot` renova sozinho):
+
+   ```bash
+   set -a; . /srv/avalia-sales/.env; set +a
+   DOMINIO_ONE=${DOMINIO_ONE:-one.avaliaone.com.br}
+   docker compose -f docker-compose.producao.yml --env-file /srv/avalia-sales/.env run --rm --entrypoint sh certbot -c \
+     "rm -rf /etc/letsencrypt/live/$DOMINIO_ONE && certbot certonly --webroot -w /var/www/certbot \
+      -d $DOMINIO_ONE --cert-name $DOMINIO_ONE --email $EMAIL_DO_CERTIFICADO --agree-tos --no-eff-email"
+   docker compose -f docker-compose.producao.yml --env-file /srv/avalia-sales/.env exec nginx nginx -s reload
+   ```
+
 ## Pagar.me em produção
 
 1. No `/srv/avalia-sales/.env`: `PAGARME_CHAVE_SECRETA` (`sk_`),
