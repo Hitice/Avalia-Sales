@@ -114,6 +114,28 @@ ar, o Nginx sobe igual e o domínio dela responde 503; o Avalia Sales não muda.
    docker compose -f docker-compose.producao.yml --env-file /srv/avalia-sales/.env exec nginx nginx -s reload
    ```
 
+## Loja One Nesting no mesmo Nginx
+
+A loja do plugin One Nesting (repositório `Hitice/produtos-digitais`, manual em
+`produtos/nesting-coreldraw/codigo/DEPLOY.md` de lá) roda no contêiner
+`one-nesting-loja`, na rede deste compose. Este Nginx recebe `DOMINIO_NESTING`
+(padrão `onenesting.avaliaone.com.br`, `infra/nginx/one-nesting.conf.template`)
+e repassa para ele. Com a loja fora do ar, o domínio dela responde 503; o
+Avalia Sales não muda.
+
+1. DNS: registro A `onenesting` para o IP da VPS.
+2. Subir a loja (passos do `DEPLOY.md` dela) e o Nginx com a versão nova.
+3. Certificado (uma vez; depois o `certbot` renova sozinho):
+
+   ```bash
+   set -a; . /srv/avalia-sales/.env; set +a
+   DOMINIO_NESTING=${DOMINIO_NESTING:-onenesting.avaliaone.com.br}
+   docker compose -f docker-compose.producao.yml --env-file /srv/avalia-sales/.env run --rm --entrypoint sh certbot -c \
+     "rm -rf /etc/letsencrypt/live/$DOMINIO_NESTING && certbot certonly --webroot -w /var/www/certbot \
+      -d $DOMINIO_NESTING --cert-name $DOMINIO_NESTING --email $EMAIL_DO_CERTIFICADO --agree-tos --no-eff-email"
+   docker compose -f docker-compose.producao.yml --env-file /srv/avalia-sales/.env exec nginx nginx -s reload
+   ```
+
 ## Pagar.me em produção
 
 1. No `/srv/avalia-sales/.env`: `PAGARME_CHAVE_SECRETA` (`sk_`),
