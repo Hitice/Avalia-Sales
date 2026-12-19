@@ -2,9 +2,9 @@
 # Sem certificado ainda (primeira subida), o Nginx não sobe a porta 443. Gera um
 # provisório autoassinado para ele subir e responder o desafio do Let's Encrypt
 # na porta 80; o certbot grava o de verdade por cima e o Nginx recarrega.
-# Vale para o domínio do Avalia Sales e para o da loja One Design.
+# Vale para o domínio do Avalia Sales e para os das lojas One Design e One Nesting.
 set -eu
-for dominio in "${DOMINIO}" ${DOMINIO_ONE:-}; do
+for dominio in "${DOMINIO}" ${DOMINIO_ONE:-} ${DOMINIO_NESTING:-}; do
   pasta="/etc/letsencrypt/live/${dominio}"
   if [ ! -f "$pasta/fullchain.pem" ]; then
     command -v openssl >/dev/null || apk add --no-cache openssl >/dev/null

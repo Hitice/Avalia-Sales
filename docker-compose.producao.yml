@@ -154,6 +154,8 @@ services:
       DOMINIO: ${DOMINIO:?defina DOMINIO, como sales.avaliaone.com.br}
       # Loja One Design (Hitice/loja-grupo-avalia), contêiner one-design-site nesta rede.
       DOMINIO_ONE: ${DOMINIO_ONE:-one.avaliaone.com.br}
+      # Loja do One Nesting (Hitice/produtos-digitais), contêiner one-nesting-loja nesta rede.
+      DOMINIO_NESTING: ${DOMINIO_NESTING:-onenesting.avaliaone.com.br}
     ports:
       - "80:80"
       - "443:443"
