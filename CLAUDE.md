@@ -19,6 +19,9 @@ se for regra de negócio, perguntar antes (seção Documentação).
 - Pagar.me - skill `pagarme-checkout-order`.
 - Rota, tabela ou integração nova a publicar - skill `seguranca`.
 - Limpeza - skill `codigo-morto`.
+- Site ou subdomínio público novo na infra (Nginx, domínio) - skill `indexacao`
+  (Google, Bing e Yandex no dia em que vai ao ar).
+- Texto de cliente (página, e-mail, FAQ) - skill `humanizer-pt-br`.
 - Regras por pasta em `.claude/rules` (front e migrations); o agente `revisor`
   (`.claude/agents`) confere o diff antes de subir.
 
