@@ -1,0 +1,20 @@
+# Avalia Sales
+
+> Plataforma de revenda das placas de acrílico com QR Code dinâmico e NFC da Avalia, que levam o cliente à avaliação no Google ou ao cardápio. Este endereço é o painel de quem já é revendedor ou vendedor: entrada com login, sem conteúdo público. Para conhecer ou comprar as placas, ou para virar revendedor, use avaliaone.com.br.
+
+## O que o revendedor faz na plataforma
+
+- Pede placas à Avalia e acompanha o lote até a entrega.
+- O vendedor ativa a placa pelo celular, no balcão do cliente, por NFC ou câmera.
+- Acompanha leituras e avaliações de cada placa, vendas e comissão por vendedor.
+- Recebe a comissão por semana, com o fechamento no painel.
+
+## Links
+
+- [Seja revendedor](https://avaliaone.com.br/revenda): até 20 placas para começar, sem comprar estoque, com treinamento online e acompanhamento da equipe.
+- [Placas e preços](https://avaliaone.com.br/catalogo): Placa Avaliação Google a partir de R$ 99,90; Kit Mesa e Placa Cardápio Digital a R$ 39,90 a unidade, mínimo de 10.
+- [Site da Avalia](https://avaliaone.com.br/)
+- WhatsApp: https://wa.me/5534999834072
+- E-mail: comercial@avaliaone.com.br
+
+AVALIA ONE NEGOCIOS CORPORATIVOS LTDA, CNPJ 68.715.987/0001-64, Uberlândia/MG.
