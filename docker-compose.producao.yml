@@ -156,6 +156,8 @@ services:
       DOMINIO_ONE: ${DOMINIO_ONE:-one.avaliaone.com.br}
       # Loja do One Nesting (Hitice/produtos-digitais), contêiner one-nesting-loja nesta rede.
       DOMINIO_NESTING: ${DOMINIO_NESTING:-onenesting.avaliaone.com.br}
+      # Site da Avalia (Hitice/avalia-site), contêiner avalia-site nesta rede; www vai para ele.
+      DOMINIO_SITE: ${DOMINIO_SITE:-avaliaone.com.br}
     ports:
       - "80:80"
       - "443:443"

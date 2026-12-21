@@ -17,6 +17,7 @@ FROM nginx:1.28-alpine
 COPY infra/nginx/avalia-sales.conf.template /etc/nginx/templates/avalia-sales.conf.template
 COPY infra/nginx/one-design.conf.template /etc/nginx/templates/one-design.conf.template
 COPY infra/nginx/one-nesting.conf.template /etc/nginx/templates/one-nesting.conf.template
+COPY infra/nginx/avalia-site.conf.template /etc/nginx/templates/avalia-site.conf.template
 COPY infra/nginx/certificado-provisorio.sh /docker-entrypoint.d/05-certificado-provisorio.sh
 COPY infra/nginx/recarregar.sh /docker-entrypoint.d/99-recarregar.sh
 RUN chmod +x /docker-entrypoint.d/05-certificado-provisorio.sh /docker-entrypoint.d/99-recarregar.sh \

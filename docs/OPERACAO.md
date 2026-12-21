@@ -136,6 +136,28 @@ Avalia Sales não muda.
    docker compose -f docker-compose.producao.yml --env-file /srv/avalia-sales/.env exec nginx nginx -s reload
    ```
 
+## Site da Avalia no mesmo Nginx
+
+O site da Avalia (repositório `Hitice/avalia-site`, manual no `README.md` de lá)
+roda no contêiner `avalia-site`, na rede deste compose. Este Nginx recebe
+`DOMINIO_SITE` (padrão `avaliaone.com.br`, `infra/nginx/avalia-site.conf.template`)
+e repassa para ele; `www` vai para o domínio sem `www`. Placa (`/q/`) e link
+curto (`/l/`) não passam pelo site: o Nginx manda em 302 para o Avalia Sales,
+e a leitura continua com o site fora do ar (o resto do domínio responde 503).
+
+1. Subir o site (passos do `README.md` dele) e o Nginx com a versão nova.
+2. DNS: registros A `@` e `www` para o IP da VPS.
+3. Certificado (uma vez, depois do DNS; depois o `certbot` renova sozinho):
+
+   ```bash
+   set -a; . /srv/avalia-sales/.env; set +a
+   DOMINIO_SITE=${DOMINIO_SITE:-avaliaone.com.br}
+   docker compose -f docker-compose.producao.yml --env-file /srv/avalia-sales/.env run --rm --entrypoint sh certbot -c \
+     "rm -rf /etc/letsencrypt/live/$DOMINIO_SITE && certbot certonly --webroot -w /var/www/certbot \
+      -d $DOMINIO_SITE -d www.$DOMINIO_SITE --cert-name $DOMINIO_SITE --email $EMAIL_DO_CERTIFICADO --agree-tos --no-eff-email"
+   docker compose -f docker-compose.producao.yml --env-file /srv/avalia-sales/.env exec nginx nginx -s reload
+   ```
+
 ## Pagar.me em produção
 
 1. No `/srv/avalia-sales/.env`: `PAGARME_CHAVE_SECRETA` (`sk_`),
