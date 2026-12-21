@@ -95,7 +95,8 @@ public sealed class Links(IBancoDeDados banco, IRevendedorAtual atual, IUsuarioA
 
         await using var transacao = await banco.Database.BeginTransactionAsync(ct);
         await banco.TravarLinksDaRevenda(RevendedorDoToken(), ct);
-        if (await banco.Links.AnyAsync(l => l.Id != id && l.Destino == destino, ct))
+        // Só o destino novo é conferido: o link importado com destino repetido continua editável no título.
+        if (link.Destino != destino && await banco.Links.AnyAsync(l => l.Id != id && l.Destino == destino, ct))
         {
             throw new RegraDeNegocioException("Outro link já leva a este destino.");
         }

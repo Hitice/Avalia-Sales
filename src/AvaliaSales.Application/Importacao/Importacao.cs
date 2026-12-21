@@ -2,6 +2,7 @@ using AvaliaSales.Application.Equipe;
 using AvaliaSales.Domain;
 using AvaliaSales.Domain.Catalogo;
 using AvaliaSales.Domain.Financeiro;
+using AvaliaSales.Domain.Links;
 using AvaliaSales.Domain.Placas;
 using AvaliaSales.Domain.Vendas;
 using Microsoft.EntityFrameworkCore;
@@ -59,6 +60,12 @@ public sealed record MesDoHistoricoImportado(string Competencia, int Vendas, lon
 public sealed record ResultadoDoHistorico(
     bool Gravado, int Linhas, int Lancadas, int JaLancadas, int SemValor, long ReceitaCents, long ComissaoDevidaCents, int ComissoesJaDevidas,
     long ComissaoPagaCents, IReadOnlyList<MesDoHistoricoImportado> PorMes, IReadOnlyList<string> Recusas);
+
+/// <summary>Uma linha do arquivo de links curtos (formato em docs/OPERACAO.md, "Importar links").</summary>
+public sealed record LinhaDeLink(int Linha, string Codigo, string Titulo, string Destino, bool Ativo, long Cliques, DateTimeOffset? UltimoCliqueEm, DateTimeOffset? CriadoEm);
+
+/// <summary>Já importado é o código que a revenda já tem como link: o arquivo pode rodar de novo.</summary>
+public sealed record ResultadoDosLinks(bool Gravado, int Linhas, int Importados, int Inativos, int JaImportados, IReadOnlyList<string> Recusas);
 
 /// <summary>
 /// A importação das placas de outro sistema para um revendedor, como as do
@@ -226,6 +233,130 @@ public sealed class Importacao(IBancoDeDados banco, IRevendedorAtual atual, ICon
 
         return new ResultadoDaImportacao(gravar, linhas.Count, emEstoque, noAr, suspensas, baixadas, vendidas, valor, custo, semVendedor, reservas.Count, recusas,
             comissaoDevida, produtosCriados);
+    }
+
+    /// <summary>
+    /// Os links curtos de outro sistema, com o mesmo código: o endereço /l/ já
+    /// gravado em tag NFC ou impresso continua levando ao mesmo destino. Tudo
+    /// ou nada, como as placas. O código que já é de outra revenda recusa o
+    /// arquivo; o que a própria revenda já tem como link é pulado.
+    /// </summary>
+    public async Task<ResultadoDosLinks> ImportarLinks(IReadOnlyList<LinhaDeLink> linhas, bool ensaio, CancellationToken ct)
+    {
+        var revendedorId = atual.RevendedorId ?? throw new InvalidOperationException("Importação sem revendedor.");
+        if (linhas.Count == 0)
+        {
+            throw new RegraDeNegocioException("Arquivo sem links.");
+        }
+
+        if (await banco.Revendedores.AnyAsync(r => r.Id == revendedorId && r.EncerradaEm != null, ct))
+        {
+            throw new RegraDeNegocioException("Revenda encerrada. Reabra em Revendedores antes de importar.");
+        }
+
+        var agora = relogio.GetUtcNow();
+        var recusas = new List<string>();
+        var codigos = linhas.Select(l => CodigoDaPlaca.Normalizar(l.Codigo)).ToList();
+        foreach (var repetido in codigos.Where(c => c.Length > 0).GroupBy(c => c).Where(g => g.Count() > 1))
+        {
+            recusas.Add($"O código {repetido.Key} aparece {repetido.Count()} vezes no arquivo.");
+        }
+
+        await using var transacao = await banco.Database.BeginTransactionAsync(ct);
+        await banco.TravarLinksDaRevenda(revendedorId, ct);
+        var reservados = await banco.CodigosDeLink.AsNoTracking().Where(c => codigos.Contains(c.Codigo)).ToDictionaryAsync(c => c.Codigo, c => c.RevendedorId, ct);
+        var daRevenda = (await banco.Links.AsNoTracking().Where(l => codigos.Contains(l.Codigo)).Select(l => l.Codigo).ToListAsync(ct)).ToHashSet(StringComparer.Ordinal);
+        int importados = 0, inativos = 0, jaImportados = 0;
+
+        // Link do arquivo que aponta para outro link do mesmo arquivo entra com o destino final:
+        // depois do repasse do sistema anterior, a cadeia viraria redirecionamento em laço.
+        var destinosDoArquivo = linhas.Zip(codigos).Where(x => x.Second.Length == CodigoDaPlaca.Tamanho)
+            .GroupBy(x => x.Second).ToDictionary(g => g.Key, g => g.First().First.Destino, StringComparer.Ordinal);
+
+        foreach (var (linha, codigo) in linhas.Zip(codigos))
+        {
+            try
+            {
+                if (codigo.Length != CodigoDaPlaca.Tamanho)
+                {
+                    throw new RegraDeNegocioException($"código {linha.Codigo} fora do formato.");
+                }
+
+                if (daRevenda.Contains(codigo))
+                {
+                    jaImportados++;
+                    continue;
+                }
+
+                if (reservados.TryGetValue(codigo, out var dono))
+                {
+                    // Da própria revenda e excluído depois da importação: o código segue reservado e o arquivo roda de novo.
+                    if (dono == revendedorId)
+                    {
+                        jaImportados++;
+                        continue;
+                    }
+
+                    throw new RegraDeNegocioException($"o código {codigo} já é de outro link da plataforma.");
+                }
+
+                var destino = Destino.Conferir(DestinoFinal(linha.Destino, destinosDoArquivo), plataforma.Value.HostPublico);
+                var titulo = string.IsNullOrWhiteSpace(linha.Titulo) ? $"Link {codigo}" : linha.Titulo.Trim();
+                var link = LinkCurto.Importado(codigo, titulo.Length > LinkCurto.TituloMaximo ? titulo[..LinkCurto.TituloMaximo] : titulo, destino,
+                    linha.Ativo, linha.Cliques, linha.UltimoCliqueEm, linha.CriadoEm ?? agora);
+                banco.CodigosDeLink.Add(new CodigoDeLink(codigo, revendedorId));
+                banco.Links.Add(link);
+                importados++;
+                if (!linha.Ativo)
+                {
+                    inativos++;
+                }
+            }
+            catch (RegraDeNegocioException recusa)
+            {
+                recusas.Add($"Linha {linha.Linha}: {recusa.Message}");
+            }
+        }
+
+        var gravar = recusas.Count == 0 && !ensaio;
+        if (recusas.Count == 0)
+        {
+            await banco.SaveChangesAsync(ct);
+        }
+
+        if (gravar)
+        {
+            await transacao.CommitAsync(ct);
+        }
+        else
+        {
+            await transacao.RollbackAsync(ct);
+        }
+
+        return new ResultadoDosLinks(gravar, linhas.Count, importados, inativos, jaImportados, recusas);
+    }
+
+    /// <summary>Segue o /l/{codigo} que é de outra linha do arquivo, em qualquer domínio, até o destino final; laço ou cadeia longa recusa a linha.</summary>
+    private static string DestinoFinal(string destino, Dictionary<string, string> doArquivo)
+    {
+        for (var saltos = 0; saltos <= 5; saltos++)
+        {
+            if (!Uri.TryCreate(Destino.Normalizar(destino), UriKind.Absolute, out var uri))
+            {
+                return destino;
+            }
+
+            var partes = uri.AbsolutePath.Split('/', StringSplitOptions.RemoveEmptyEntries);
+            if (partes.Length != 2 || !string.Equals(partes[0], "l", StringComparison.OrdinalIgnoreCase)
+                || !doArquivo.TryGetValue(CodigoDaPlaca.Normalizar(partes[1]), out var proximo))
+            {
+                return destino;
+            }
+
+            destino = proximo;
+        }
+
+        throw new RegraDeNegocioException("o destino é um link do arquivo que volta para si mesmo.");
     }
 
     /// <summary>

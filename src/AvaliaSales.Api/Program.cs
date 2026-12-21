@@ -233,6 +233,12 @@ if (args.Contains("--importar-historico"))
     return;
 }
 
+if (args.Contains("--importar-links"))
+{
+    Environment.ExitCode = await Importar.ImportarLinks(app.Services, args);
+    return;
+}
+
 if (args.Contains("--importar-placas"))
 {
     Environment.ExitCode = await Importar.ImportarPlacas(app.Services, args);

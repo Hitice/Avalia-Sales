@@ -48,6 +48,15 @@ public sealed class LinkCurto : IDoRevendedor
         Destino = destino;
     }
 
+    /// <summary>O link trazido de outro sistema: o código, os cliques e as datas de lá, para o endereço já gravado continuar respondendo.</summary>
+    public static LinkCurto Importado(string codigo, string titulo, string destino, bool ativo, long cliques, DateTimeOffset? ultimoCliqueEm, DateTimeOffset criadoEm) =>
+        new(codigo, ValidarTitulo(titulo), destino, null, criadoEm)
+        {
+            Ativo = ativo,
+            Cliques = cliques >= 0 ? cliques : throw new ArgumentOutOfRangeException(nameof(cliques)),
+            UltimoCliqueEm = ultimoCliqueEm,
+        };
+
     public void DefinirAtivo(bool ativo) => Ativo = ativo;
 
     public static string ValidarTitulo(string? titulo)

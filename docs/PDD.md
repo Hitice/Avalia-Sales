@@ -893,6 +893,11 @@ A Avalia vendia placas num módulo do sistema anterior (o Sales). Desde
   `avaliaone.com.br/q/{codigo}` para `sales.avaliaone.com.br/q/{codigo}`, com
   302 e sem cache. Venda, troca, renovação, destino e suspensão de placa são
   feitos só na plataforma.
+- Links curtos - os links `/l/` do sistema anterior entram na revenda Avalia
+  pela importação de links, com o mesmo código, o destino final, os cliques e
+  as datas de origem, sem cliente. O sistema anterior repassa
+  `avaliaone.com.br/l/{codigo}` para `sales.avaliaone.com.br/l/{codigo}`, como
+  o `/q/`.
 - Sem volta - o que quebrar se corrige na plataforma, ou com a placa
   regravada (cliente sazonal). Os totais foram conferidos depois da virada.
 - Repasse - o do `/q/` pelo sistema anterior continua para sempre, porque as
@@ -978,6 +983,7 @@ As mudanças de 21 a 24/10/2026 estão em [historico/pdd-ate-24-10.md](historico
 
 | Data | Mudança |
 | --- | --- |
+| 21/12/2026 | Links curtos do sistema anterior - os links `/l/` entram na revenda Avalia pela importação de links (`--importar-links`), com o mesmo código, o destino final, os cliques e as datas de origem; o código já de outra revenda recusa o arquivo, e o que a revenda já tem é pulado. |
 | 20/11/2026 | Fluxos de venda conferidos - venda digital entra na DRE em 12 meses com o custo das placas da revenda; devolução também para o lote vendido inteiro no fluxo antigo; código devolvido fica reservado; placa separada para o comprador não vende, troca, consigna, dá baixa nem arquiva o lote; lote com placa no digital não vai num pedido, e lote a caminho não vende no digital; ações que não se desfazem (baixa de placa, desfazer repasse, cancelar pedido, recusar reabertura, desbloquear domínio, excluir lote, despesa e retirada) pedem confirmação. |
 | 19/11/2026 | Venda digital parcial - lotes são estoque de códigos; a operadora informa as placas do pedido, registra o valor do grupo e o sistema gera código/link de ativação por grupo. Devolução revoga o acesso e estorna a receita; placas não ativadas voltam ao estoque da mesma revenda, placas ativadas são canceladas e encerradas para sempre. |
 | 18/11/2026 | Impressão do lote - o download pede a pasta de destino no computador e o CSV `codigo,photo` aponta cada imagem pelo caminho absoluto, com a pasta do lote uma única vez. |

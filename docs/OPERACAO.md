@@ -453,6 +453,40 @@ rodar de novo sem duplicar.
 Conta encerrada não recebe importação, nem em ensaio: a operadora aprova a
 reabertura em Revendedores antes.
 
+#### Links curtos do sistema anterior
+
+O `--importar-links` traz os links `/l/` com o mesmo código, para a tag NFC e
+o material impresso com `avaliaone.com.br/l/{codigo}` continuarem levando ao
+mesmo destino depois que o sistema anterior sair. O link entra na revenda
+informada, sem cliente, com os cliques, o último clique e a data de criação de
+origem.
+
+Arquivo CSV, cabeçalho na primeira linha:
+
+| Coluna | Obrigatória | Conteúdo |
+|---|---|---|
+| `codigo` | sim | Seis caracteres, como no `/l/` |
+| `destino` | sim | Endereço final. Um `/l/{codigo}` de outra linha do arquivo, em qualquer domínio, entra com o destino final daquela linha |
+| `titulo` | não | Até 120 caracteres; vazio vira `Link {codigo}` |
+| `ativo` | não | `1` ou `sim`; `0` entra desligado. Vazio é ligado |
+| `cliques` | não | Número inteiro |
+| `ultimo_clique_em`, `criado_em` | não | Data, como nas outras importações |
+
+```bash
+timeout 600 docker compose -f docker-compose.producao.yml --env-file /srv/avalia-sales/.env run --rm -T \
+  -v /srv/avalia-sales/importacao:/importacao api --importar-links --revendedor=<CNPJ da Avalia> \
+  --arquivo=/importacao/links.csv --ensaio
+```
+
+Sem `--ensaio`, grava. Tudo ou nada: código fora do formato, repetido no
+arquivo, já de outra revenda, destino recusado pela regra de destino ou links
+do arquivo em laço recusam o arquivo inteiro. O código que já é da revenda,
+como link ou excluído depois da importação, é pulado e contado como já
+importado, então o comando pode rodar de novo. Destino repetido entre links é
+aceito; o link importado continua editável no título. Depois de gravar, o
+sistema anterior repassa `avaliaone.com.br/l/{codigo}` para
+`sales.avaliaone.com.br/l/{codigo}`, como o `/q/`.
+
 ### Virada do Sales
 
 Feita em 24/10/2026, com os totais conferidos. As placas do Sales estão na

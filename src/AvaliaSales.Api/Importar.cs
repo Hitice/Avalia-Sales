@@ -13,6 +13,7 @@ namespace AvaliaSales.Api;
 /// --reservar-codigos --arquivo=codigos.csv --origem="Sales Avalia"
 /// --importar-placas --revendedor=CNPJ --arquivo=placas.csv [--ensaio]
 /// --importar-historico --revendedor=CNPJ --arquivo=historico.csv [--ensaio]
+/// --importar-links --revendedor=CNPJ --arquivo=links.csv [--ensaio]
 /// Formato dos arquivos em docs/OPERACAO.md.
 /// </summary>
 internal static class Importar
@@ -321,6 +322,94 @@ internal static class Importar
             Centavos(Campo(l.Valores, "comissao_cents"), l.Numero) ?? 0,
             Data(Campo(l.Valores, "comissao_paga_em"), l.Numero),
             Campo(l.Valores, "vendedor_email"))).ToList();
+    }
+
+    /// <summary>--importar-links: os links curtos de outro sistema, com o mesmo código, para o endereço /l/ gravado continuar respondendo.</summary>
+    public static async Task<int> ImportarLinks(IServiceProvider servicos, string[] argumentos)
+    {
+        var arquivo = Valor(argumentos, "arquivo");
+        var quem = Valor(argumentos, "revendedor");
+        if (arquivo is null || !File.Exists(arquivo) || string.IsNullOrWhiteSpace(quem))
+        {
+            await Console.Error.WriteLineAsync("Use --revendedor= (CNPJ ou id) e --arquivo= com o CSV dos links.");
+            return 1;
+        }
+
+        if (await RevendedorPor(servicos, quem) is not { } revendedorId)
+        {
+            await Console.Error.WriteLineAsync($"Revendedor {quem} não encontrado.");
+            return 1;
+        }
+
+        List<LinhaDeLink> linhas;
+        try
+        {
+            linhas = LerLinks(arquivo);
+        }
+        catch (FormatException erro)
+        {
+            await Console.Error.WriteLineAsync(erro.Message);
+            return 1;
+        }
+
+        using var doRevendedor = servicos.CreateScope();
+        doRevendedor.ServiceProvider.GetRequiredService<AcessoDaRequisicao>().Assumir(revendedorId);
+        var ensaio = argumentos.Contains("--ensaio");
+        ResultadoDosLinks r;
+        try
+        {
+            r = await doRevendedor.ServiceProvider.GetRequiredService<Importacao>().ImportarLinks(linhas, ensaio, CancellationToken.None);
+        }
+        catch (RegraDeNegocioException erro)
+        {
+            await Console.Error.WriteLineAsync(erro.Message);
+            return 1;
+        }
+
+        Console.WriteLine($"""
+            {(r.Gravado ? "LINKS IMPORTADOS" : ensaio && r.Recusas.Count == 0 ? "ENSAIO (nada gravado)" : "RECUSADO (nada gravado)")}
+              linhas                {r.Linhas}
+              importados            {r.Importados}
+              desligados            {r.Inativos}
+              já importados         {r.JaImportados} (pulados)
+            """);
+        foreach (var recusa in r.Recusas)
+        {
+            Console.WriteLine($"  {recusa}");
+        }
+
+        return r.Recusas.Count == 0 ? 0 : 2;
+    }
+
+    internal static List<LinhaDeLink> LerLinks(string arquivo)
+    {
+        var todas = Linhas(arquivo).ToList();
+        if (todas.Count < 2)
+        {
+            throw new FormatException("O arquivo precisa do cabeçalho e de ao menos um link.");
+        }
+
+        var cabecalho = todas[0].Valores.Select((c, i) => (Nome: c.Trim().ToLowerInvariant(), i)).ToDictionary(x => x.Nome, x => x.i);
+        foreach (var obrigatoria in new[] { "codigo", "destino" })
+        {
+            if (!cabecalho.ContainsKey(obrigatoria))
+            {
+                throw new FormatException($"Falta a coluna {obrigatoria} no cabeçalho.");
+            }
+        }
+
+        string? Campo(string[] valores, string coluna) =>
+            cabecalho.TryGetValue(coluna, out var i) && i < valores.Length && !string.IsNullOrWhiteSpace(valores[i]) ? valores[i].Trim() : null;
+
+        return todas.Skip(1).Select(l => new LinhaDeLink(
+            l.Numero,
+            Campo(l.Valores, "codigo") ?? string.Empty,
+            Campo(l.Valores, "titulo") ?? string.Empty,
+            Campo(l.Valores, "destino") ?? throw new FormatException($"Linha {l.Numero}: falta o destino."),
+            Campo(l.Valores, "ativo") is not { } ativo || ativo is "1" || string.Equals(ativo, "sim", StringComparison.OrdinalIgnoreCase),
+            Centavos(Campo(l.Valores, "cliques"), l.Numero) ?? 0,
+            Data(Campo(l.Valores, "ultimo_clique_em"), l.Numero),
+            Data(Campo(l.Valores, "criado_em"), l.Numero))).ToList();
     }
 
     /// <summary>Cabeçalho na primeira linha; as colunas são achadas pelo nome, em qualquer ordem.</summary>
