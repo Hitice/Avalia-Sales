@@ -106,8 +106,9 @@ ar, o Nginx sobe igual e o domínio dela responde 503; o Avalia Sales não muda.
 3. Certificado (uma vez; depois o `certbot` renova sozinho):
 
    ```bash
-   set -a; . /srv/avalia-sales/.env; set +a
-   DOMINIO_ONE=${DOMINIO_ONE:-one.avaliaone.com.br}
+   # O .env não é lido pelo bash (tem caractere especial): pega só o e-mail.
+   EMAIL_DO_CERTIFICADO=$(grep '^EMAIL_DO_CERTIFICADO=' /srv/avalia-sales/.env | cut -d= -f2- | tr -d '"')
+   DOMINIO_ONE=one.avaliaone.com.br
    docker compose -f docker-compose.producao.yml --env-file /srv/avalia-sales/.env run --rm --entrypoint sh certbot -c \
      "rm -rf /etc/letsencrypt/live/$DOMINIO_ONE && certbot certonly --webroot -w /var/www/certbot \
       -d $DOMINIO_ONE --cert-name $DOMINIO_ONE --email $EMAIL_DO_CERTIFICADO --agree-tos --no-eff-email"
@@ -128,8 +129,9 @@ Avalia Sales não muda.
 3. Certificado (uma vez; depois o `certbot` renova sozinho):
 
    ```bash
-   set -a; . /srv/avalia-sales/.env; set +a
-   DOMINIO_NESTING=${DOMINIO_NESTING:-onenesting.avaliaone.com.br}
+   # O .env não é lido pelo bash (tem caractere especial): pega só o e-mail.
+   EMAIL_DO_CERTIFICADO=$(grep '^EMAIL_DO_CERTIFICADO=' /srv/avalia-sales/.env | cut -d= -f2- | tr -d '"')
+   DOMINIO_NESTING=onenesting.avaliaone.com.br
    docker compose -f docker-compose.producao.yml --env-file /srv/avalia-sales/.env run --rm --entrypoint sh certbot -c \
      "rm -rf /etc/letsencrypt/live/$DOMINIO_NESTING && certbot certonly --webroot -w /var/www/certbot \
       -d $DOMINIO_NESTING --cert-name $DOMINIO_NESTING --email $EMAIL_DO_CERTIFICADO --agree-tos --no-eff-email"
@@ -150,8 +152,9 @@ e a leitura continua com o site fora do ar (o resto do domínio responde 503).
 3. Certificado (uma vez, depois do DNS; depois o `certbot` renova sozinho):
 
    ```bash
-   set -a; . /srv/avalia-sales/.env; set +a
-   DOMINIO_SITE=${DOMINIO_SITE:-avaliaone.com.br}
+   # O .env não é lido pelo bash (tem caractere especial): pega só o e-mail.
+   EMAIL_DO_CERTIFICADO=$(grep '^EMAIL_DO_CERTIFICADO=' /srv/avalia-sales/.env | cut -d= -f2- | tr -d '"')
+   DOMINIO_SITE=avaliaone.com.br
    docker compose -f docker-compose.producao.yml --env-file /srv/avalia-sales/.env run --rm --entrypoint sh certbot -c \
      "rm -rf /etc/letsencrypt/live/$DOMINIO_SITE && certbot certonly --webroot -w /var/www/certbot \
       -d $DOMINIO_SITE -d www.$DOMINIO_SITE --cert-name $DOMINIO_SITE --email $EMAIL_DO_CERTIFICADO --agree-tos --no-eff-email"
